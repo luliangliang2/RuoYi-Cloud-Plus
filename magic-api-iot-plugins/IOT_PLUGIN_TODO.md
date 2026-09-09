@@ -130,6 +130,21 @@ Business concepts such as tenant or household must stay outside the plugin platf
 
 ## Script Orchestration
 
+### Visual Gateway Orchestration (in progress)
+
+- [x] Add framework-neutral orchestration core with ingress, handshake, authentication, protocol, dispatch and script categories.
+- [x] Add topology validation for duplicate stages, invalid endpoints, self-loops and cycles.
+- [x] Add versioned etcd orchestration repository with current record, history and optimistic concurrency protection.
+- [x] Add development-only memory repository behind explicit `iot.orchestration.repository.type=memory`.
+- [x] Add orchestration CRUD, validate, publish, rollback and dry-run APIs.
+- [x] Add plugin catalog API mapping discovered SPI services and descriptor capabilities to orchestration categories.
+- [x] Add AntV X6 canvas with node movement, port connections, deletion and node configuration editing.
+- [x] Add framework-neutral GatewayPlugin execution SPI, immutable gateway context, terminal result states and per-node execution logs.
+- [x] Add orchestration engine execution through an injected controlled invoker boundary.
+- [ ] Add schema-driven node configuration forms from Provider descriptors.
+- [ ] Execute published orchestration definitions through controlled Provider/SPI invokers.
+- [ ] Persist orchestration audit logs and per-node runtime traces.
+
 - [x] Add framework-neutral script definition, engine, registry, version and execution contracts.
 - [x] Add AviatorScript, GraalVM JavaScript and Groovy engine providers.
 - [x] Add draft save, validate, publish, enable/disable, rollback, delete and dry-run APIs.

@@ -149,6 +149,26 @@ body {
   margin: 0;
 }
 
+.orchestration-layout { margin-top: 2px; }
+.orchestration-canvas { height: 610px; width: 100%; overflow: hidden; border: 1px solid #e6eeee; background: #fbfdfd; }
+.orchestration-catalog { display: flex; flex-direction: column; gap: 15px; }
+.orchestration-catalog-group { display: flex; flex-direction: column; gap: 8px; }
+.orchestration-empty { font-size: 12px; }
+.orchestration-config { width: 100%; }
+.orchestration-config-id { margin-top: 5px; color: #315b60; overflow-wrap: anywhere; font-size: 12px; }
+.orchestration-add { margin-bottom: 8px; text-align: left; }
+.orchestration-library { margin-top: 16px; }
+.orchestration-lanes { display: flex; flex-direction: column; gap: 10px; }
+.orchestration-lane { display: grid; grid-template-columns: 108px minmax(0, 1fr); min-height: 72px; border: 1px solid #e6eeee; background: #fbfdfd; }
+.orchestration-lane-title { padding: 15px 12px; color: #0f766e; font-weight: 700; border-right: 1px solid #e6eeee; }
+.orchestration-lane-nodes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; }
+.orchestration-node { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 7px 8px 7px 12px; background: #fff; border: 1px solid #b9dcd7; border-left: 3px solid #0f766e; border-radius: 6px; }
+.orchestration-node .ant-typography { font-size: 11px; }
+.orchestration-notice { margin-bottom: 16px; }
+.orchestration-log { margin-top: 16px; }
+.orchestration-log pre { min-height: 72px; margin: 0; padding: 12px; overflow: auto; color: #315b60; background: #f4f7f8; font-size: 12px; line-height: 22px; }
+@media (max-width: 720px) { .orchestration-lane { grid-template-columns: 1fr; } .orchestration-lane-title { border-right: 0; border-bottom: 1px solid #e6eeee; } }
+
 .configuration-meta,
 .configuration-layout {
   margin-bottom: 16px;
@@ -360,6 +380,12 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+
+.device-form-actions {
+  width: 100%;
+  justify-content: flex-end;
+  padding-top: 6px;
 }
 
 .credential-tags {

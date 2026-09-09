@@ -1,0 +1,13 @@
+{
+  "id": "orchestration-repository-etcd",
+  "name": "etcd Gateway Orchestration Repository",
+  "version": "0.1.0-SNAPSHOT",
+  "apiVersion": "1.0",
+  "provider": "ryan",
+  "capabilities": ["orchestration-repository:etcd", "orchestration-versioning", "orchestration-cas"],
+  "requires": ["gateway-orchestration"],
+  "optionalRequires": [],
+  "loadOrder": 360,
+  "configPrefix": "iot.orchestration.repository.etcd",
+  "failurePolicy": "REQUIRED"
+}

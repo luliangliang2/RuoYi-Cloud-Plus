@@ -55,6 +55,16 @@
 		</dependency>
 		<dependency>
 			<groupId>org.ssssssss.magicapi.iot</groupId>
+			<artifactId>magic-api-plugin-gateway-orchestration</artifactId>
+			<version>${iot-plugins.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.ssssssss.magicapi.iot</groupId>
+			<artifactId>magic-api-plugin-orchestration-etcd</artifactId>
+			<version>${iot-plugins.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.ssssssss.magicapi.iot</groupId>
 			<artifactId>magic-api-plugin-spring-boot-starter</artifactId>
 			<version>${iot-plugins.version}</version>
 		</dependency>

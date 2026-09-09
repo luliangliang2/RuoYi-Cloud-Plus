@@ -32,6 +32,7 @@
         <module>core/magic-api-plugin-iot-core</module>
         <module>core/magic-api-plugin-protocol</module>
         <module>core/magic-api-plugin-command</module>
+        <module>core/magic-api-plugin-gateway-orchestration</module>
         <module>core/magic-api-plugin-observability</module>
         <module>core/magic-api-plugin-security</module>
         <module>core/magic-api-plugin-iot-cluster</module>
@@ -41,6 +42,7 @@
         <module>providers/magic-api-plugin-script-engine-graalvm</module>
         <module>providers/magic-api-plugin-script-engine-groovy</module>
         <module>providers/magic-api-plugin-script-registry-etcd</module>
+        <module>providers/magic-api-plugin-orchestration-etcd</module>
         <module>features/magic-api-plugin-device-shadow</module>
         <module>features/magic-api-plugin-product-model</module>
         <module>features/magic-api-plugin-rule-engine</module>

@@ -142,6 +142,18 @@ iot:
       type: ${IOT_NODE_REGISTRY_PROVIDER:etcd}
     configuration-center:
       type: ${IOT_CONFIGURATION_CENTER_PROVIDER:nacos}
+  orchestration:
+    repository:
+      type: ${IOT_ORCHESTRATION_REPOSITORY_PROVIDER:etcd}
+      etcd:
+        endpoints:
+          - ${IOT_ETCD_ENDPOINT:http://10.211.55.4:2379}
+          - ${IOT_ETCD_ENDPOINT_2:http://10.211.55.4:22379}
+          - ${IOT_ETCD_ENDPOINT_3:http://10.211.55.4:32379}
+        username: ${IOT_ETCD_USERNAME:}
+        password: ${IOT_ETCD_PASSWORD:}
+        root-prefix: ${IOT_ORCHESTRATION_ETCD_ROOT_PREFIX:/iot/gateway/orchestrations/}
+        request-timeout: ${IOT_ORCHESTRATION_ETCD_REQUEST_TIMEOUT:5s}
   script:
     registry:
       type: ${IOT_SCRIPT_REGISTRY_PROVIDER:etcd}

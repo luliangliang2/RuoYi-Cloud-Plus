@@ -24,6 +24,11 @@ import org.ssssssss.magicapi.iot.config.ConfigurationRuntime;
 import org.ssssssss.magicapi.iot.config.nacos.NacosConfigurationCenterProperties;
 import org.ssssssss.magicapi.iot.config.zookeeper.ZookeeperConfigurationCenterProperties;
 import org.ssssssss.magicapi.iot.config.etcd.EtcdConfigurationCenterProperties;
+import org.ssssssss.magicapi.iot.orchestration.OrchestrationDefinition;
+import org.ssssssss.magicapi.iot.orchestration.OrchestrationEdge;
+import org.ssssssss.magicapi.iot.orchestration.OrchestrationNode;
+import org.ssssssss.magicapi.iot.orchestration.OrchestrationRepository;
+import org.ssssssss.magicapi.iot.orchestration.OrchestrationValidator;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.web.bind.annotation.*;
 
@@ -61,6 +66,7 @@ public class IotGatewayController {
 	private final ScriptRegistry scriptRegistry;
 	private final ScriptRuntime scriptRuntime;
 	private final List<ScriptEngineProvider> scriptEngines;
+	private final OrchestrationRepository orchestrationRepository;
 
 	public IotGatewayController(DeviceRegistry deviceRegistry, DeviceRegistryAdmin deviceRegistryAdmin,
 			SessionRepository sessionRepository, DeviceMessageBus messageBus, PluginRegistry pluginRegistry,
@@ -72,7 +78,8 @@ public class IotGatewayController {
 			ObjectProvider<EtcdConfigurationCenterProperties> etcdProperties, PluginServiceRegistry pluginServices,
 			HandshakeProviderRegistry handshakeProviders, HandshakeDebugService handshakeDebug,
 			ObjectProvider<ExternalPluginManager> externalPlugins, ScriptRegistry scriptRegistry,
-			ScriptRuntime scriptRuntime, List<ScriptEngineProvider> scriptEngines) {
+			ScriptRuntime scriptRuntime, List<ScriptEngineProvider> scriptEngines,
+			ObjectProvider<OrchestrationRepository> orchestrationRepository) {
 		this.deviceRegistry = deviceRegistry;
 		this.deviceRegistryAdmin = deviceRegistryAdmin;
 		this.sessionRepository = sessionRepository;
@@ -94,6 +101,7 @@ public class IotGatewayController {
 		this.scriptRegistry = scriptRegistry;
 		this.scriptRuntime = scriptRuntime;
 		this.scriptEngines = List.copyOf(scriptEngines);
+		this.orchestrationRepository = orchestrationRepository.getIfAvailable();
 	}
 
 	@GetMapping("/status")
@@ -131,6 +139,69 @@ public class IotGatewayController {
 	public ScriptDefinition script(@PathVariable String scriptId) {
 		return scriptRegistry.find(scriptId)
 				.orElseThrow(() -> new IllegalArgumentException("Script not found: " + scriptId));
+	}
+
+	@GetMapping("/orchestrations")
+	public Map<String, Object> orchestrations() {
+		return Map.of("enabled", orchestrationRepository != null, "definitions",
+				orchestrationRepository == null ? List.of() : orchestrationRepository.list());
+	}
+
+	@GetMapping("/orchestrations/catalog")
+	public Map<String, Object> orchestrationCatalog() {
+		var services = pluginServices.snapshots();
+		var categories = java.util.Arrays.stream(org.ssssssss.magicapi.iot.orchestration.OrchestrationCategory.values()).map(category -> {
+			var servicePlugins = services.stream().filter(service -> category.id().equals(orchestrationCategory(service.serviceType())))
+					.map(service -> Map.<String, Object>of("id", service.serviceId(), "pluginId", service.pluginId(), "name", service.serviceId(),
+							"serviceType", service.serviceType(), "source", service.source())).toList();
+			var descriptorPlugins = pluginRegistry.snapshots().stream().filter(plugin -> plugin.descriptor().capabilities().stream()
+					.anyMatch(capability -> category.id().equals(orchestrationCategory(capability))))
+					.map(plugin -> Map.<String, Object>of("id", plugin.descriptor().id(), "pluginId", plugin.descriptor().id(),
+							"name", plugin.descriptor().name(), "serviceType", "plugin", "source", "classpath")).toList();
+			var plugins = new java.util.ArrayList<Map<String, Object>>();
+			plugins.addAll(servicePlugins);
+			descriptorPlugins.forEach(plugin -> { if (plugins.stream().noneMatch(item -> item.get("pluginId").equals(plugin.get("pluginId")))) plugins.add(plugin); });
+			return Map.of("id", category.id(), "name", category.displayName(), "plugins", List.copyOf(plugins));
+		}).toList();
+		return Map.of("categories", categories, "count", services.size());
+	}
+
+	@GetMapping("/orchestrations/{id}")
+	public OrchestrationDefinition orchestration(@PathVariable String id) {
+		return requireOrchestrations().find(id).orElseThrow(() -> new IllegalArgumentException("Orchestration not found: " + id));
+	}
+
+	@PutMapping("/orchestrations/{id}")
+	public Map<String, Object> saveOrchestration(@PathVariable String id, @RequestBody OrchestrationWrite request) {
+		var definition = new OrchestrationDefinition(id, requireText(request.name(), "name"), request.version(), request.status(), request.nodes(), request.edges(), request.metadata(), null);
+		var errors = OrchestrationValidator.validate(definition);
+		if (!errors.isEmpty()) throw new IllegalArgumentException(String.join("; ", errors));
+		return Map.of("definition", requireOrchestrations().save(definition), "validation", Map.of("valid", true, "errors", errors));
+	}
+
+	@DeleteMapping("/orchestrations/{id}")
+	public void deleteOrchestration(@PathVariable String id) { requireOrchestrations().delete(id); }
+
+	@PostMapping("/orchestrations/{id}/validate")
+	public Map<String, Object> validateOrchestration(@PathVariable String id) {
+		var errors = OrchestrationValidator.validate(orchestration(id));
+		return Map.of("valid", errors.isEmpty(), "errors", errors);
+	}
+
+	@PostMapping("/orchestrations/{id}/publish")
+	public OrchestrationDefinition publishOrchestration(@PathVariable String id) {
+		var definition = orchestration(id); var errors = OrchestrationValidator.validate(definition);
+		if (!errors.isEmpty()) throw new IllegalArgumentException(String.join("; ", errors));
+		return requireOrchestrations().publish(id);
+	}
+
+	@PostMapping("/orchestrations/{id}/rollback")
+	public OrchestrationDefinition rollbackOrchestration(@PathVariable String id) { return requireOrchestrations().rollback(id); }
+
+	@PostMapping("/orchestrations/{id}/dry-run")
+	public Map<String, Object> dryRunOrchestration(@PathVariable String id) {
+		var definition = orchestration(id); var errors = OrchestrationValidator.validate(definition);
+		return Map.of("orchestrationId", id, "version", definition.version(), "valid", errors.isEmpty(), "errors", errors, "steps", definition.nodes().stream().filter(OrchestrationNode::enabled).map(OrchestrationNode::id).toList());
 	}
 
 	@PutMapping("/scripts/{scriptId}")
@@ -414,6 +485,31 @@ public class IotGatewayController {
 		return externalPlugins;
 	}
 
+	private OrchestrationRepository requireOrchestrations() {
+		if (orchestrationRepository == null)
+			throw new IllegalStateException("Orchestration repository is not configured; production requires a distributed provider");
+		return orchestrationRepository;
+	}
+
+	private static String orchestrationCategory(String serviceType) {
+		if (serviceType == null) return "";
+		if (serviceType.startsWith("transport:")) return "ingress";
+		if (serviceType.startsWith("handshake:")) return "handshake";
+		if (serviceType.startsWith("authenticator:")) return "authentication";
+		if (serviceType.startsWith("protocol:")) return "protocol";
+		if (serviceType.startsWith("message-bus:") || serviceType.startsWith("command:")) return "dispatch";
+		if (serviceType.startsWith("script-engine:")) return "script";
+		if (serviceType.endsWith("TransportProvider")) return "ingress";
+		if (serviceType.endsWith("DeviceHandshakeProvider")) return "handshake";
+		if (serviceType.endsWith("DeviceAuthenticator")) return "authentication";
+		if (serviceType.endsWith("ProtocolExtension") || serviceType.endsWith("ProtocolDetector")
+				|| serviceType.endsWith("FrameDecoder") || serviceType.endsWith("MessageDecoder")
+				|| serviceType.endsWith("CommandEncoder")) return "protocol";
+		if (serviceType.endsWith("DeviceMessageBus") || serviceType.endsWith("CommandGateway")) return "dispatch";
+		if (serviceType.endsWith("ScriptEngineProvider")) return "script";
+		return "";
+	}
+
 	private RegisteredDevice requireDevice(DeviceIdentity identity) {
 		return deviceRegistry.find(identity)
 				.orElseThrow(() -> new IllegalArgumentException("Device is not registered: " + identity.routingKey()));
@@ -505,5 +601,9 @@ public class IotGatewayController {
 
 	public record ScriptDebug(String traceId, String trigger, Map<String, Object> input,
 			Map<String, Object> attributes) {
+	}
+
+	public record OrchestrationWrite(String name, int version, OrchestrationDefinition.Status status,
+			List<OrchestrationNode> nodes, List<OrchestrationEdge> edges, Map<String, Object> metadata) {
 	}
 }
