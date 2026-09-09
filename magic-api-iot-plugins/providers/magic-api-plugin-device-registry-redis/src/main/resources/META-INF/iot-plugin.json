@@ -1,6 +1,6 @@
 {
   "id": "device-registry-redis",
-  "name": "Redis Device Registry Provider",
+  "name": "Redis 设备注册中心",
   "version": "0.1.0-SNAPSHOT",
   "apiVersion": "1.0",
   "provider": "ryan",

@@ -1,6 +1,6 @@
 {
   "id": "node-registry-zookeeper",
-  "name": "ZooKeeper Gateway Node Registry Provider",
+  "name": "ZooKeeper 网关节点注册中心",
   "version": "0.1.0-SNAPSHOT",
   "apiVersion": "1.0",
   "provider": "ryan",

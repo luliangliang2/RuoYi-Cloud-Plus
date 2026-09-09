@@ -1,6 +1,6 @@
 {
   "id": "device-registry-memory",
-  "name": "In-Memory Device Registry Provider",
+  "name": "内存设备注册中心",
   "version": "0.1.0-SNAPSHOT",
   "apiVersion": "1.0",
   "provider": "ryan",

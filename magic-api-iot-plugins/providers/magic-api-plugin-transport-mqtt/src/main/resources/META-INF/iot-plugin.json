@@ -1,6 +1,6 @@
 {
   "id": "transport-mqtt",
-  "name": "Mica MQTT Broker Transport Provider",
+  "name": "Mica MQTT 服务端接入口",
   "version": "0.1.0-SNAPSHOT",
   "apiVersion": "1.0",
   "provider": "ryan",

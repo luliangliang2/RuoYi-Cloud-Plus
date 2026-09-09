@@ -22,6 +22,14 @@ public final class GroovyScriptEngineProvider implements ScriptEngineProvider {
 		return "groovy";
 	}
 
+	public String displayName() {
+		return "Groovy 脚本引擎";
+	}
+
+	public String ownerPluginId() {
+		return "script-engine-groovy";
+	}
+
 	public String engineId() {
 		return "groovy";
 	}

@@ -1,0 +1,13 @@
+{
+  "id": "script-engine-aviator",
+  "name": "AviatorScript 脚本引擎",
+  "version": "0.1.0-SNAPSHOT",
+  "apiVersion": "1.0",
+  "provider": "ryan",
+  "capabilities": ["script:aviator", "script-engine:aviator"],
+  "requires": [],
+  "optionalRequires": ["script-registry-etcd"],
+  "loadOrder": 360,
+  "configPrefix": "iot.script.engines.aviator",
+  "failurePolicy": "OPTIONAL"
+}

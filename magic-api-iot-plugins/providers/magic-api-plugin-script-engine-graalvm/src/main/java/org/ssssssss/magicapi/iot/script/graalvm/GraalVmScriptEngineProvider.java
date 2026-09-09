@@ -15,6 +15,14 @@ public final class GraalVmScriptEngineProvider implements ScriptEngineProvider {
 		return "graalvm-js";
 	}
 
+	public String displayName() {
+		return "GraalVM JavaScript 脚本引擎";
+	}
+
+	public String ownerPluginId() {
+		return "script-engine-graalvm";
+	}
+
 	public String engineId() {
 		return "graalvm";
 	}

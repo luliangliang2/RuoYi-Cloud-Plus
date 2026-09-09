@@ -9,6 +9,8 @@ import java.util.Set;
 
 public final class AviatorScriptEngineProvider implements ScriptEngineProvider {
     public String serviceId() { return "aviator"; }
+    public String displayName() { return "AviatorScript 脚本引擎"; }
+    public String ownerPluginId() { return "script-engine-aviator"; }
     public String engineId() { return "aviator"; }
     public Set<String> languages() { return Set.of("aviator"); }
     public ScriptCompileResult compile(ScriptDefinition definition) { try { AviatorEvaluator.compile(definition.scriptId(), definition.source(), true); return ScriptCompileResult.success(); } catch (RuntimeException e) { return ScriptCompileResult.invalid(e.getMessage()); } }

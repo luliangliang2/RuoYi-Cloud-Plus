@@ -8,6 +8,7 @@ Business concepts such as tenant or household must stay outside the plugin platf
 
 ## P0 - Plugin Foundation
 
+- [x] Define Chinese display names for all Provider plugins while preserving stable plugin and service IDs.
 - [x] Add an independent `magic-api-plugin-api` module without Spring dependencies.
 - [x] Define plugin descriptor, lifecycle, context, health and runtime state contracts.
 - [x] Add `magic-api-plugin-runtime` for descriptor discovery and plugin registration.

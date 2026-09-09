@@ -152,7 +152,7 @@ public class IotGatewayController {
 		var services = pluginServices.snapshots();
 		var categories = java.util.Arrays.stream(org.ssssssss.magicapi.iot.orchestration.OrchestrationCategory.values()).map(category -> {
 			var servicePlugins = services.stream().filter(service -> category.id().equals(orchestrationCategory(service.serviceType())))
-					.map(service -> Map.<String, Object>of("id", service.serviceId(), "pluginId", service.pluginId(), "name", service.serviceId(),
+					.map(service -> Map.<String, Object>of("id", service.serviceId(), "pluginId", service.pluginId(), "name", service.displayName(),
 							"serviceType", service.serviceType(), "source", service.source())).toList();
 			var descriptorPlugins = pluginRegistry.snapshots().stream().filter(plugin -> plugin.descriptor().capabilities().stream()
 					.anyMatch(capability -> category.id().equals(orchestrationCategory(capability))))

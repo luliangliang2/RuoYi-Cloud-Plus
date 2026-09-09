@@ -5,6 +5,9 @@ public interface PluginService {
 
     String serviceId();
 
+    /** Human-readable service name used by monitoring and visual orchestration. */
+    default String displayName() { return serviceId(); }
+
     default String ownerPluginId() { return "classpath-services"; }
 
     default void initialize(PluginContext context) { }

@@ -1,0 +1,13 @@
+{
+  "id": "script-engine-groovy",
+  "name": "Groovy 脚本引擎",
+  "version": "0.1.0-SNAPSHOT",
+  "apiVersion": "1.0",
+  "provider": "ryan",
+  "capabilities": ["script:groovy", "script-engine:groovy"],
+  "requires": [],
+  "optionalRequires": ["script-registry-etcd"],
+  "loadOrder": 362,
+  "configPrefix": "iot.script.engines.groovy",
+  "failurePolicy": "OPTIONAL"
+}

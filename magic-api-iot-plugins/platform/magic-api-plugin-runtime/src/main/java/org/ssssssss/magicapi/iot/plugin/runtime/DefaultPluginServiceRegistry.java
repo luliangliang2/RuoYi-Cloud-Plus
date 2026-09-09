@@ -124,7 +124,7 @@ public final class DefaultPluginServiceRegistry implements PluginServiceRegistry
         }
 
         private PluginServiceSnapshot snapshot() {
-            return new PluginServiceSnapshot(pluginId, service.serviceId(), serviceType.getName(),
+            return new PluginServiceSnapshot(pluginId, service.serviceId(), service.displayName(), serviceType.getName(),
                 service.getClass().getName(), source, invocations.get(), successes.get(), failures.get(),
                 registeredAt, lastInvokedAt, lastError);
         }

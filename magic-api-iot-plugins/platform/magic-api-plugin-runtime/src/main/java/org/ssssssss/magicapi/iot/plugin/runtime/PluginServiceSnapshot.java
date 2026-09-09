@@ -5,6 +5,7 @@ import java.time.Instant;
 public record PluginServiceSnapshot(
     String pluginId,
     String serviceId,
+    String displayName,
     String serviceType,
     String implementation,
     String source,

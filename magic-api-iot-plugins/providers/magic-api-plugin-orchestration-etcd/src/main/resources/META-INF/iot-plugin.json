@@ -1,6 +1,6 @@
 {
   "id": "orchestration-repository-etcd",
-  "name": "etcd Gateway Orchestration Repository",
+  "name": "etcd 网关编排存储",
   "version": "0.1.0-SNAPSHOT",
   "apiVersion": "1.0",
   "provider": "ryan",

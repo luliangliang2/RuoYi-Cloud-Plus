@@ -1,6 +1,6 @@
 {
   "id": "script-registry-etcd",
-  "name": "etcd Script Registry Provider",
+  "name": "etcd 脚本注册中心",
   "version": "0.1.0-SNAPSHOT",
   "apiVersion": "1.0",
   "provider": "ryan",

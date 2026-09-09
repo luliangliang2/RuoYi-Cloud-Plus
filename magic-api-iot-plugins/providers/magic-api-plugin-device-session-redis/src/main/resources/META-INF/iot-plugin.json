@@ -1,6 +1,6 @@
 {
   "id": "device-session-redis",
-  "name": "Redis Device Session Provider",
+  "name": "Redis 分布式设备会话",
   "version": "0.1.0-SNAPSHOT",
   "apiVersion": "1.0",
   "provider": "ryan",

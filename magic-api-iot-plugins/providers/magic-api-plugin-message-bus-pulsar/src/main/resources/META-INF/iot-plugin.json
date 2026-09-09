@@ -1,6 +1,6 @@
 {
 	"id": "message-bus-pulsar",
-	"name": "Pulsar Message Bus Provider",
+	"name": "Pulsar 消息总线",
 	"version": "0.1.0-SNAPSHOT",
 	"apiVersion": "1.0",
 	"provider": "ryan",

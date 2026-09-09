@@ -1,6 +1,6 @@
 {
   "id": "transport-mqtt-client",
-  "name": "MQTT Broker Client Transport Provider",
+  "name": "MQTT 客户端接入口",
   "version": "0.1.0-SNAPSHOT",
   "apiVersion": "1.0",
   "provider": "ryan",

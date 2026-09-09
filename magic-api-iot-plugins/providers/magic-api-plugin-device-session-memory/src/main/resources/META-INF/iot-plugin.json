@@ -1,6 +1,6 @@
 {
   "id": "device-session-memory",
-  "name": "In-Memory Device Session Provider",
+  "name": "内存设备会话",
   "version": "0.1.0-SNAPSHOT",
   "apiVersion": "1.0",
   "provider": "ryan",

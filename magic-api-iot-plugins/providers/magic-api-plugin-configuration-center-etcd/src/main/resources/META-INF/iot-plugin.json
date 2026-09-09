@@ -1,6 +1,6 @@
 {
   "id": "configuration-center-etcd",
-  "name": "etcd Configuration Center Provider",
+  "name": "etcd 配置中心",
   "version": "0.1.0-SNAPSHOT",
   "apiVersion": "1.0",
   "provider": "ryan",
