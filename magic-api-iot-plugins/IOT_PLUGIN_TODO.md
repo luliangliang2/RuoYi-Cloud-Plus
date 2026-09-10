@@ -211,3 +211,13 @@ spi/script-engines/groovy/enabled     -> true
 ```
 
 启动时会把这些 key 转换为 `iot.*` Spring 属性；运行时仍由 `ConfigurationRuntime` 监听 etcd，并维护内存快照。
+# Console 工程结构（2026-09-10）
++
+- [x] 将 React 挂载入口收敛为独立 `src/main.jsx`
+- [x] 将应用壳和顶层状态协调迁移到 `src/app/App.jsx`
+- [x] 按功能拆分运行监控、设备接入、节点集群、配置管理、脚本编排、SPI 插件和网关编排页面
+- [x] 将 AntV X6 编排画布迁移到 `src/components/orchestration`
+- [x] 将 HTTP 请求、固定选项和格式化/Monaco 工具拆到 `services`、`constants`、`utils`
+- [x] 完成 Console 生产构建验证
+- [ ] 将页面业务状态进一步拆为 feature hooks
+- [ ] 增加页面级懒加载和 Vite chunk 拆分，降低首屏 bundle 体积
