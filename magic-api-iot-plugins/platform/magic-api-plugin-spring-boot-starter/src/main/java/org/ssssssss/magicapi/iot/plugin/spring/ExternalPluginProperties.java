@@ -6,7 +6,7 @@ import java.nio.file.Path;
 
 @ConfigurationProperties("iot.plugins.external")
 public class ExternalPluginProperties {
-    private boolean enabled = true;
+    private boolean enabled = false;
     private Path directory = Path.of("plugins");
     private Path dataDirectory = Path.of("data", "iot-plugins");
 

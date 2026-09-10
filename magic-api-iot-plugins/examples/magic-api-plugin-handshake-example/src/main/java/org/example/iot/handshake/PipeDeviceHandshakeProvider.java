@@ -15,6 +15,11 @@ public final class PipeDeviceHandshakeProvider implements DeviceHandshakeProvide
 	}
 
 	@Override
+	public String displayName() {
+		return "厂商管道握手示例";
+	}
+
+	@Override
 	public Set<String> supportedProtocols() {
 		return Set.of("raw");
 	}

@@ -61,6 +61,10 @@ Business concepts such as tenant or household must stay outside the plugin platf
 
 ## Distributed Gateway Cluster
 
+- [x] Fix orchestration draft optimistic locking, sequential version creation and console error handling.
+- [x] Standardize orchestration category JSON values as lowercase IDs with legacy uppercase compatibility.
+- [x] Preserve complete orchestration node metadata across X6 drag and connection events.
+- [x] Show external SPI services in the orchestration catalog with descriptor names and source badges.
 - [x] Add a framework-neutral gateway `NodeRegistry` contract distinct from device registry and session routing.
 - [x] Add common node registration, heartbeat, discovery and graceful removal lifecycle coordination.
 - [x] Persist gateway node metadata in etcd lease-backed records, including the internal communication address.
@@ -171,3 +175,39 @@ Business concepts such as tenant or household must stay outside the plugin platf
 - Configuration is namespaced by plugin ID and secrets are references, not plain text.
 - Runtime registration is the source of truth for monitoring; bean scanning is diagnostic only.
 - Core distributed-state plugins require explicit production providers and must not silently fall back to memory.
+# 配置加载与按需初始化（2026-09-10）
+
+- [x] Provider 使用独立配置前缀：`iot.providers.redis`、`iot.providers.kafka`、`iot.providers.pulsar`、`iot.providers.rocketmq`
+- [x] etcd 配置中心增加启动引导 PropertySource，在 Provider 自动配置绑定前加载 etcd 配置
+- [x] etcd 配置支持 JSON 标量、对象和数组展开为 Spring 属性
+- [x] RocketMQ 的官方 `rocketmq.*` 参数由统一 `iot.providers.rocketmq.*` 配置受控映射
+- [x] 脚本引擎按 `iot.spi.script-engines.*.enabled` 条件创建
+- [x] 基础握手按 `iot.spi.handshake-basic.enabled` 条件创建
+- [x] 外部 JAR 默认不扫描，需显式开启 `iot.plugins.external.enabled`
+- [x] 测试应用的 TCP、Modbus TCP、MQTT 服务端和 MQTT 客户端默认关闭，按环境变量或 etcd 显式开启
+- [ ] 为配置变更增加 Provider 级动态刷新策略：可热刷参数与需重建连接的参数分离
+- [ ] 连接型 Provider 支持受控重建、旧实例优雅下线和失败回滚
+
+## Etcd 配置约定
+
+启动本地/Nacos 仅保留以下 bootstrap 参数：
+
+- `iot.providers.configuration-center.type=etcd`
+- `iot.configuration-center.etcd.endpoints[*]`
+- `iot.configuration-center.etcd.root-prefix`
+- `iot.configuration-center.etcd.username/password`（可选）
+- `iot.configuration-center.etcd.bootstrap.enabled/fail-fast`
+
+其余配置使用 etcd key 的逻辑路径保存，例如：
+
+```text
+providers/device-registry/type       -> "redis"
+providers/redis/host                  -> "10.211.55.4"
+providers/redis/port                  -> 6379
+providers/message-bus/type            -> "kafka"
+providers/kafka/bootstrap-servers    -> ["10.211.55.4:9092"]
+transports/mqtt/enabled               -> false
+spi/script-engines/groovy/enabled     -> true
+```
+
+启动时会把这些 key 转换为 `iot.*` Spring 属性；运行时仍由 `ConfigurationRuntime` 监听 etcd，并维护内存快照。

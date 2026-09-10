@@ -30,6 +30,8 @@ import org.ssssssss.magicapi.iot.orchestration.OrchestrationNode;
 import org.ssssssss.magicapi.iot.orchestration.OrchestrationRepository;
 import org.ssssssss.magicapi.iot.orchestration.OrchestrationValidator;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -150,14 +152,20 @@ public class IotGatewayController {
 	@GetMapping("/orchestrations/catalog")
 	public Map<String, Object> orchestrationCatalog() {
 		var services = pluginServices.snapshots();
+		var pluginNames = pluginRegistry.snapshots().stream().collect(java.util.stream.Collectors.toMap(
+				plugin -> plugin.descriptor().id(), plugin -> plugin.descriptor().name(), (left, right) -> left));
 		var categories = java.util.Arrays.stream(org.ssssssss.magicapi.iot.orchestration.OrchestrationCategory.values()).map(category -> {
 			var servicePlugins = services.stream().filter(service -> category.id().equals(orchestrationCategory(service.serviceType())))
-					.map(service -> Map.<String, Object>of("id", service.serviceId(), "pluginId", service.pluginId(), "name", service.displayName(),
-							"serviceType", service.serviceType(), "source", service.source())).toList();
+					.map(service -> {
+						String displayName = service.displayName().equals(service.serviceId())
+								? pluginNames.getOrDefault(service.pluginId(), service.serviceId()) : service.displayName();
+						return Map.<String, Object>of("id", service.serviceId(), "pluginId", service.pluginId(), "name", displayName,
+								"serviceType", service.serviceType(), "source", service.source(), "external", !"classpath".equals(service.source()));
+					}).toList();
 			var descriptorPlugins = pluginRegistry.snapshots().stream().filter(plugin -> plugin.descriptor().capabilities().stream()
 					.anyMatch(capability -> category.id().equals(orchestrationCategory(capability))))
 					.map(plugin -> Map.<String, Object>of("id", plugin.descriptor().id(), "pluginId", plugin.descriptor().id(),
-							"name", plugin.descriptor().name(), "serviceType", "plugin", "source", "classpath")).toList();
+							"name", plugin.descriptor().name(), "serviceType", "plugin", "source", "classpath", "external", false)).toList();
 			var plugins = new java.util.ArrayList<Map<String, Object>>();
 			plugins.addAll(servicePlugins);
 			descriptorPlugins.forEach(plugin -> { if (plugins.stream().noneMatch(item -> item.get("pluginId").equals(plugin.get("pluginId")))) plugins.add(plugin); });
@@ -172,11 +180,29 @@ public class IotGatewayController {
 	}
 
 	@PutMapping("/orchestrations/{id}")
-	public Map<String, Object> saveOrchestration(@PathVariable String id, @RequestBody OrchestrationWrite request) {
-		var definition = new OrchestrationDefinition(id, requireText(request.name(), "name"), request.version(), request.status(), request.nodes(), request.edges(), request.metadata(), null);
+	public ResponseEntity<Map<String, Object>> saveOrchestration(@PathVariable String id, @RequestBody OrchestrationWrite request) {
+		var repository = requireOrchestrations();
+		var current = repository.find(id);
+		int expectedVersion = current.map(OrchestrationDefinition::version).orElse(0);
+		if (current.isPresent() && request.version() != expectedVersion) {
+			return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message",
+					"编排已被其他节点更新，当前版本为 v" + expectedVersion + "，请刷新后重试"));
+		}
+		int nextVersion = expectedVersion + 1;
+		var definition = new OrchestrationDefinition(id, requireText(request.name(), "name"), nextVersion,
+				OrchestrationDefinition.Status.DRAFT, request.nodes(), request.edges(), request.metadata(), null);
 		var errors = OrchestrationValidator.validate(definition);
-		if (!errors.isEmpty()) throw new IllegalArgumentException(String.join("; ", errors));
-		return Map.of("definition", requireOrchestrations().save(definition), "validation", Map.of("valid", true, "errors", errors));
+		if (!errors.isEmpty()) return ResponseEntity.badRequest().body(Map.of("message", String.join("; ", errors),
+				"validation", Map.of("valid", false, "errors", errors)));
+		try {
+			return ResponseEntity.ok(Map.of("definition", repository.save(definition),
+					"validation", Map.of("valid", true, "errors", errors)));
+		} catch (IllegalStateException exception) {
+			if (exception.getMessage() != null && exception.getMessage().contains("version conflict")) {
+				return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "编排保存冲突，请刷新最新版本后重试"));
+			}
+			throw exception;
+		}
 	}
 
 	@DeleteMapping("/orchestrations/{id}")

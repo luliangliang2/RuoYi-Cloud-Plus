@@ -57,7 +57,8 @@ public final class EtcdConfigurationCenter implements ConfigurationCenter, AutoC
                 .filter(value -> value.key().startsWith(keyPrefix))
                 .sorted(Comparator.comparing(ConfigurationValue::key)).toList();
         } catch (Exception exception) {
-            throw new IllegalStateException("Failed to list etcd configuration prefix: " + keyPrefix, exception);
+            throw new IllegalStateException("Failed to list etcd configuration prefix: " + keyPrefix
+                + ", endpoints=" + properties.getEndpoints() + ", timeout=" + properties.getRequestTimeout(), exception);
         }
     }
 

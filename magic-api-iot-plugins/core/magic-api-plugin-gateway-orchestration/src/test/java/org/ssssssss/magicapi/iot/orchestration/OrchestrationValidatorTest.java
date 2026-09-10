@@ -1,5 +1,6 @@
 package org.ssssssss.magicapi.iot.orchestration;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -9,6 +10,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class OrchestrationValidatorTest {
+    @Test
+    void serializesCategoryAsStableLowercaseIdAndAcceptsLegacyUppercaseValue() throws Exception {
+        var mapper = new ObjectMapper();
+
+        assertEquals("\"ingress\"", mapper.writeValueAsString(OrchestrationCategory.INGRESS));
+        assertEquals(OrchestrationCategory.INGRESS, mapper.readValue("\"ingress\"", OrchestrationCategory.class));
+        assertEquals(OrchestrationCategory.INGRESS, mapper.readValue("\"INGRESS\"", OrchestrationCategory.class));
+    }
+
     @Test
     void rejectsDuplicateEnabledStageAndCycle() {
         var first = new OrchestrationNode("ingress-1", OrchestrationCategory.INGRESS, "transport-mqtt", "MQTT", Map.of(), true);

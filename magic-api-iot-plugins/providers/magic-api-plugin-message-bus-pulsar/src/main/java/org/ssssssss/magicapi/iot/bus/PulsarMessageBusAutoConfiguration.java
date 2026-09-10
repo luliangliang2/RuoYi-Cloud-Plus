@@ -5,6 +5,7 @@ import org.apache.pulsar.client.api.PulsarClient;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.ssssssss.magicapi.iot.core.spi.DeviceMessageBus;
 import org.ssssssss.magicapi.iot.core.spi.ProbeProviderHealthIndicator;
@@ -16,29 +17,28 @@ import java.util.concurrent.TimeUnit;
 
 @AutoConfiguration
 @ConditionalOnProperty(prefix = "iot.providers.message-bus", name = "type", havingValue = "pulsar")
+@EnableConfigurationProperties(PulsarProviderProperties.class)
 public class PulsarMessageBusAutoConfiguration {
     @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean
-    PulsarClient pulsarClient(org.springframework.core.env.Environment environment) throws Exception {
-        return PulsarClient.builder().serviceUrl(environment.getProperty(
-            "iot.providers.message-bus.service-url", "pulsar://127.0.0.1:6650")).build();
+    PulsarClient pulsarClient(PulsarProviderProperties properties) throws Exception {
+        return PulsarClient.builder().serviceUrl(properties.getServiceUrl()).build();
     }
 
     @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean(DeviceMessageBus.class)
     DeviceMessageBus deviceMessageBus(PulsarClient client, ObjectMapper mapper,
-                                      org.springframework.core.env.Environment environment) throws Exception {
+                                      PulsarProviderProperties properties) throws Exception {
         return new PulsarDeviceMessageBus(client, mapper,
-            environment.getProperty("iot.providers.message-bus.topic", "iot-device-messages"),
-            environment.getProperty("iot.providers.message-bus.retries", Integer.class, 3),
-            environment.getProperty("iot.providers.message-bus.retry-delay-ms", Long.class, 1000L),
-            environment.getProperty("iot.providers.message-bus.max-pending", Integer.class, 1000));
+            properties.getTopic(), properties.getRetries(), properties.getRetryDelay().toMillis(),
+            properties.getMaxPending());
     }
 
     @Bean
     ProviderHealthIndicator pulsarMessageBusHealth(PulsarClient client,
-                                                   org.springframework.core.env.Environment environment) {
-        String topic = environment.getProperty("iot.providers.message-bus.topic", "iot-device-messages");
+                                                   org.springframework.core.env.Environment environment,
+                                                   PulsarProviderProperties properties) {
+        String topic = properties.getTopic();
         Duration timeout = timeout(environment);
         return new ProbeProviderHealthIndicator("message-bus", "pulsar", cacheTtl(environment), timeout,
             () -> {

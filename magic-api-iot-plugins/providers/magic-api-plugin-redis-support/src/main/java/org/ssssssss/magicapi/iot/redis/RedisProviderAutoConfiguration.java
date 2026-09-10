@@ -3,6 +3,7 @@ package org.ssssssss.magicapi.iot.redis;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.env.Environment;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -13,17 +14,17 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 
 @AutoConfiguration
 @ConditionalOnExpression("'${iot.providers.device-registry.type:}' == 'redis' || '${iot.providers.device-session.type:}' == 'redis'")
+@EnableConfigurationProperties(RedisProviderProperties.class)
 public class RedisProviderAutoConfiguration {
     @Bean(destroyMethod = "destroy")
     @ConditionalOnMissingBean(RedisConnectionFactory.class)
-    LettuceConnectionFactory iotRedisConnectionFactory(Environment environment) {
+    LettuceConnectionFactory iotRedisConnectionFactory(RedisProviderProperties properties) {
         RedisStandaloneConfiguration configuration = new RedisStandaloneConfiguration(
-            environment.getProperty("spring.data.redis.host", "127.0.0.1"),
-            environment.getProperty("spring.data.redis.port", Integer.class, 6379));
-        configuration.setDatabase(environment.getProperty("spring.data.redis.database", Integer.class, 0));
-        String username = environment.getProperty("spring.data.redis.username");
+            properties.getHost(), properties.getPort());
+        configuration.setDatabase(properties.getDatabase());
+        String username = properties.getUsername();
         if (username != null && !username.isBlank()) configuration.setUsername(username);
-        String password = environment.getProperty("spring.data.redis.password");
+        String password = properties.getPassword();
         if (password != null && !password.isBlank()) configuration.setPassword(RedisPassword.of(password));
         return new LettuceConnectionFactory(configuration);
     }

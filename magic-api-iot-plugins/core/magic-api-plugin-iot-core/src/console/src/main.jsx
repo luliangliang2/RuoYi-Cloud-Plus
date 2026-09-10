@@ -16,8 +16,19 @@ const fallback = {
 
 async function getJson(url) {
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-  return response.json();
+  const result = await response.json();
+  if (!response.ok || (typeof result?.code === 'number' && result.code !== 200)) {
+    throw new Error(result?.message || result?.msg || `${response.status} ${response.statusText}`);
+  }
+  return result;
+}
+
+async function readMutationResponse(response) {
+  const result = response.status === 204 ? null : await response.json();
+  if (!response.ok || (typeof result?.code === 'number' && result.code !== 200)) {
+    throw new Error(result?.message || result?.msg || `${response.status} ${response.statusText}`);
+  }
+  return result;
 }
 
 function transportTarget(snapshot) {
@@ -98,6 +109,8 @@ function OrchestrationCanvas({ definition, onChange, onSelectNode }) {
   const containerRef = useRef(null);
   const graphRef = useRef(null);
   const syncingRef = useRef(false);
+  const definitionRef = useRef(definition);
+  definitionRef.current = definition;
   useEffect(() => {
     if (!containerRef.current) return undefined;
     const graph = new Graph({
@@ -115,14 +128,19 @@ function OrchestrationCanvas({ definition, onChange, onSelectNode }) {
     (definition.nodes || []).forEach((node, index) => {
       const lane = ORCHESTRATION_CATEGORIES.findIndex(item => item[0] === node.category);
       const sameLane = (definition.nodes || []).slice(0, index).filter(item => item.category === node.category).length;
-      positions[node.id] = graph.addNode({ id: node.id, shape: 'rect', x: 30 + sameLane * 190, y: 25 + lane * 96, width: 168, height: 58, attrs: { body: { fill: '#fff', stroke: color[node.category] || '#0f766e', strokeWidth: 2, rx: 6, ry: 6 }, label: { text: node.name || node.pluginId, fill: '#102a2e', fontSize: 12, fontWeight: 600 } }, ports: { groups: { left: { position: 'left', attrs: { circle: { r: 4, magnet: true, stroke: color[node.category] || '#0f766e', fill: '#fff' } } }, right: { position: 'right', attrs: { circle: { r: 4, magnet: true, stroke: color[node.category] || '#0f766e', fill: '#fff' } } } }, items: [{ group: 'left', id: 'in' }, { group: 'right', id: 'out' }] } });
+      positions[node.id] = graph.addNode({ id: node.id, data: { orchestrationNode: node }, shape: 'rect', x: 30 + sameLane * 190, y: 25 + lane * 96, width: 168, height: 58, attrs: { body: { fill: '#fff', stroke: color[node.category] || '#0f766e', strokeWidth: 2, rx: 6, ry: 6 }, label: { text: node.name || node.pluginId, fill: '#102a2e', fontSize: 12, fontWeight: 600 } }, ports: { groups: { left: { position: 'left', attrs: { circle: { r: 4, magnet: true, stroke: color[node.category] || '#0f766e', fill: '#fff' } } }, right: { position: 'right', attrs: { circle: { r: 4, magnet: true, stroke: color[node.category] || '#0f766e', fill: '#fff' } } } }, items: [{ group: 'left', id: 'in' }, { group: 'right', id: 'out' }] } });
     });
     (definition.edges || []).forEach(edge => { if (positions[edge.from] && positions[edge.to]) graph.addEdge({ source: { cell: edge.from, port: 'out' }, target: { cell: edge.to, port: 'in' }, attrs: { line: { stroke: '#5d7d80', strokeWidth: 2, targetMarker: { name: 'block', width: 8, height: 6 } } } }); });
     const emit = () => {
       if (syncingRef.current) return;
-      const nodes = graph.getNodes().map(node => { const original = (definition.nodes || []).find(item => item.id === node.id); return { ...original, id: node.id, name: original?.name || node.attr('label/text'), config: original?.config || {}, enabled: original?.enabled !== false }; });
+      const current = definitionRef.current;
+      const nodes = graph.getNodes().map(node => {
+        const original = (current.nodes || []).find(item => item.id === node.id) || node.getData()?.orchestrationNode;
+        if (!original) return null;
+        return { ...original, id: node.id, name: original.name || original.pluginId, config: original.config || {}, enabled: original.enabled !== false };
+      }).filter(Boolean);
       const edges = graph.getEdges().map(edge => ({ from: edge.getSourceCellId(), to: edge.getTargetCellId() })).filter(edge => edge.from && edge.to);
-      onChange({ ...definition, nodes, edges });
+      onChange({ ...current, nodes, edges });
     };
     graph.on('edge:connected', emit); graph.on('node:removed', emit); graph.on('node:moved', emit);
     graph.on('node:click', ({ node }) => onSelectNode?.(node.id));
@@ -138,9 +156,10 @@ function OrchestrationCanvas({ definition, onChange, onSelectNode }) {
       (definition.nodes || []).forEach((node, index) => {
         const existing = graph.getCellById(node.id);
         if (existing) {
+          existing.setData({ orchestrationNode: node }, { overwrite: true });
           existing.attr('label/text', `${node.name || node.pluginId}\n${node.pluginId}`);
         } else {
-          graph.addNode({ id: node.id, shape: 'rect', x: 30 + (index % 3) * 190, y: 25 + Math.max(0, ORCHESTRATION_CATEGORIES.findIndex(item => item[0] === node.category)) * 96, width: 168, height: 58, attrs: { body: { fill: '#fff', stroke: '#0f766e', strokeWidth: 2, rx: 6, ry: 6 }, label: { text: `${node.name || node.pluginId}\n${node.pluginId}`, fill: '#102a2e', fontSize: 12, fontWeight: 600 } }, ports: { groups: { left: { position: 'left', attrs: { circle: { r: 4, magnet: true, stroke: '#0f766e', fill: '#fff' } } }, right: { position: 'right', attrs: { circle: { r: 4, magnet: true, stroke: '#0f766e', fill: '#fff' } } } }, items: [{ group: 'left', id: 'in' }, { group: 'right', id: 'out' }] } });
+          graph.addNode({ id: node.id, data: { orchestrationNode: node }, shape: 'rect', x: 30 + (index % 3) * 190, y: 25 + Math.max(0, ORCHESTRATION_CATEGORIES.findIndex(item => item[0] === node.category)) * 96, width: 168, height: 58, attrs: { body: { fill: '#fff', stroke: '#0f766e', strokeWidth: 2, rx: 6, ry: 6 }, label: { text: `${node.name || node.pluginId}\n${node.pluginId}`, fill: '#102a2e', fontSize: 12, fontWeight: 600 } }, ports: { groups: { left: { position: 'left', attrs: { circle: { r: 4, magnet: true, stroke: '#0f766e', fill: '#fff' } } }, right: { position: 'right', attrs: { circle: { r: 4, magnet: true, stroke: '#0f766e', fill: '#fff' } } } }, items: [{ group: 'left', id: 'in' }, { group: 'right', id: 'out' }] } });
         }
       });
       graph.getEdges().forEach(edge => graph.removeEdge(edge));
@@ -242,14 +261,14 @@ function App() {
     catch (err) { setOrchestrationMessage(err.message || '编排 API unavailable'); }
   }, []);
   const saveOrchestration = async () => {
-    try { const response = await fetch(`/api/iot/gateway/orchestrations/${encodeURIComponent(orchestration.id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(orchestration) }); const result = await response.json(); if (!response.ok) throw new Error(result.message || `${response.status} ${response.statusText}`); setOrchestration(result.definition); setOrchestrationMessage(`草稿已保存，版本 v${result.definition.version}`); await loadOrchestrations(); }
-    catch (err) { setOrchestrationMessage(err.message); }
+    try { const response = await fetch(`/api/iot/gateway/orchestrations/${encodeURIComponent(orchestration.id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(orchestration) }); const result = await readMutationResponse(response); setOrchestration(result.definition); setOrchestrationMessage(`草稿已保存，版本 v${result.definition.version}`); await loadOrchestrations(); }
+    catch (err) { setOrchestrationMessage(err.message || '编排保存失败'); }
   };
   const addOrchestrationNode = (category, plugin) => setOrchestration(current => ({ ...current, nodes: [...current.nodes, { id: `${category}-${plugin?.id || 'plugin'}-${Date.now()}`, category, pluginId: plugin?.id || `${category}-plugin`, name: plugin?.name || plugin?.id || category, config: {}, enabled: true }] }));
   const updateOrchestrationNode = (nodeId, patch) => setOrchestration(current => ({ ...current, nodes: current.nodes.map(node => node.id === nodeId ? { ...node, ...patch } : node) }));
   const selectOrchestrationNode = useCallback(nodeId => setSelectedOrchestrationNode(nodeId), []);
   const validateOrchestration = async () => { try { const result = await getJson(`/api/iot/gateway/orchestrations/${encodeURIComponent(orchestration.id)}/validate`); setOrchestrationMessage(result.valid ? '拓扑校验通过' : result.errors.join('; ')); } catch (err) { setOrchestrationMessage(err.message); } };
-  const orchestrationAction = async action => { try { const response = await fetch(`/api/iot/gateway/orchestrations/${encodeURIComponent(orchestration.id)}/${action}`, { method: 'POST' }); const result = await response.json(); if (!response.ok) throw new Error(result.message || `${response.status} ${response.statusText}`); if (action === 'dry-run') setOrchestrationMessage(`Dry-run ${result.valid ? '通过' : '失败'}：${result.steps?.length || 0} 个节点`); else { setOrchestration(result); setOrchestrationMessage(`${action === 'publish' ? '编排已发布' : '编排已回滚'}，版本 v${result.version}`); await loadOrchestrations(); } } catch (err) { setOrchestrationMessage(err.message); } };
+  const orchestrationAction = async action => { try { const response = await fetch(`/api/iot/gateway/orchestrations/${encodeURIComponent(orchestration.id)}/${action}`, { method: 'POST' }); const result = await readMutationResponse(response); if (action === 'dry-run') setOrchestrationMessage(`Dry-run ${result.valid ? '通过' : '失败'}：${result.steps?.length || 0} 个节点`); else { setOrchestration(result); setOrchestrationMessage(`${action === 'publish' ? '编排已发布' : '编排已回滚'}，版本 v${result.version}`); await loadOrchestrations(); } } catch (err) { setOrchestrationMessage(err.message || '编排操作失败'); } };
 
   useEffect(() => {
     let disposed = false;
@@ -796,7 +815,7 @@ function App() {
     <div className="page-heading"><div><Text className="eyebrow">GATEWAY ORCHESTRATION</Text><Title level={2}>网关编排</Title><Text type="secondary">按接入、握手、鉴权、协议解析和分发拼装运行链路</Text></div><Space wrap><Tag color={orchestration.status === 'PUBLISHED' ? 'green' : 'blue'}>v{orchestration.version} {orchestration.status}</Tag><Button icon={<ReloadOutlined />} onClick={loadOrchestrations}>刷新</Button><Button onClick={validateOrchestration}>校验拓扑</Button><Button onClick={() => orchestrationAction('dry-run')}>Dry-run</Button><Button onClick={() => orchestrationAction('rollback')}>回滚</Button><Button onClick={() => orchestrationAction('publish')}>发布</Button><Button type="primary" icon={<SaveOutlined />} onClick={saveOrchestration}>保存草稿</Button></Space></div>
     {orchestrationMessage && <Alert className="orchestration-notice" type="info" message={orchestrationMessage} closable onClose={() => setOrchestrationMessage('')} />}
     <Row gutter={[16, 16]} className="orchestration-layout">
-      <Col xs={24} lg={5}><Card title="插件目录" bordered={false}><div className="orchestration-catalog">{(orchestrationCatalog.categories?.length ? orchestrationCatalog.categories : ORCHESTRATION_CATEGORIES.map(([id, name]) => ({ id, name, plugins: [] }))).map(category => <div className="orchestration-catalog-group" key={category.id}><Text strong>{category.name}</Text>{category.plugins?.length ? category.plugins.map(plugin => <Button key={`${category.id}-${plugin.id}`} block className="orchestration-add" icon={<PlusOutlined />} onClick={() => addOrchestrationNode(category.id, plugin)}>{plugin.name || plugin.id}</Button>) : <Text type="secondary" className="orchestration-empty">暂无已发现插件</Text>}</div>)}</div></Card><Card title="已有编排" className="orchestration-library" bordered={false}><List size="small" dataSource={orchestrations.definitions || []} locale={{ emptyText: '暂无已保存编排' }} renderItem={item => <List.Item className="clickable" onClick={() => setOrchestration(item)}>{item.name}<Tag>{item.status}</Tag></List.Item>} /></Card></Col>
+      <Col xs={24} lg={5}><Card title="插件目录" bordered={false}><div className="orchestration-catalog">{(orchestrationCatalog.categories?.length ? orchestrationCatalog.categories : ORCHESTRATION_CATEGORIES.map(([id, name]) => ({ id, name, plugins: [] }))).map(category => <div className="orchestration-catalog-group" key={category.id}><Text strong>{category.name}</Text>{category.plugins?.length ? category.plugins.map(plugin => <Button key={`${category.id}-${plugin.id}`} block className="orchestration-add" icon={<PlusOutlined />} onClick={() => addOrchestrationNode(category.id, plugin)}><span>{plugin.name || plugin.id}</span>{(plugin.external || plugin.source !== 'classpath') && <Tag color="purple">外部</Tag>}</Button>) : <Text type="secondary" className="orchestration-empty">暂无已发现插件</Text>}</div>)}</div></Card><Card title="已有编排" className="orchestration-library" bordered={false}><List size="small" dataSource={orchestrations.definitions || []} locale={{ emptyText: '暂无已保存编排' }} renderItem={item => <List.Item className="clickable" onClick={() => setOrchestration(item)}>{item.name}<Tag>{item.status}</Tag></List.Item>} /></Card></Col>
       <Col xs={24} lg={13}><Card title={<Space><BranchesOutlined />{orchestration.name}</Space>} bordered={false}><OrchestrationCanvas definition={orchestration} onChange={setOrchestration} onSelectNode={selectOrchestrationNode} /></Card><Card title="链路预览" className="orchestration-log" bordered={false}><pre>{orchestration.nodes.filter(node => node.enabled).map((node, index) => `${String(index + 1).padStart(2, '0')}  ${node.category}  ${node.pluginId}`).join('\n') || '尚未添加节点'}</pre></Card></Col>
       <Col xs={24} lg={6}><Card title="节点配置" bordered={false}>{(() => { const node = orchestration.nodes.find(item => item.id === selectedOrchestrationNode); return node ? <Space direction="vertical" className="orchestration-config" size="middle"><div><Text type="secondary">节点 ID</Text><div className="orchestration-config-id">{node.id}</div></div><Input addonBefore="名称" value={node.name} onChange={event => updateOrchestrationNode(node.id, { name: event.target.value })} /><Input addonBefore="插件" value={node.pluginId} onChange={event => updateOrchestrationNode(node.id, { pluginId: event.target.value })} /><Input.TextArea rows={7} value={JSON.stringify(node.config || {}, null, 2)} onChange={event => { try { updateOrchestrationNode(node.id, { config: JSON.parse(event.target.value) }); } catch { /* wait for valid JSON */ } }} /><Space><Switch checked={node.enabled} onChange={enabled => updateOrchestrationNode(node.id, { enabled })} /><Text>启用节点</Text><Button danger icon={<DeleteOutlined />} onClick={() => { setOrchestration(current => ({ ...current, nodes: current.nodes.filter(item => item.id !== node.id), edges: current.edges.filter(edge => edge.from !== node.id && edge.to !== node.id) })); setSelectedOrchestrationNode(null); }}>删除</Button></Space></Space> : <Empty description="点击画布节点配置" />; })()}</Card></Col>
     </Row>

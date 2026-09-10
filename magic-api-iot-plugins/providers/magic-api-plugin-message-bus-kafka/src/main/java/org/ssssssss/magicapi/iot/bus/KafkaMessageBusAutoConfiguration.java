@@ -4,10 +4,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ConsumerFactory;
+import org.springframework.kafka.core.ProducerFactory;
+import org.springframework.kafka.core.DefaultKafkaProducerFactory;
+import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.serialization.StringSerializer;
+import org.apache.kafka.common.serialization.StringDeserializer;
 import org.ssssssss.magicapi.iot.core.spi.DeviceMessageBus;
 import org.ssssssss.magicapi.iot.core.spi.ProbeProviderHealthIndicator;
 import org.ssssssss.magicapi.iot.plugin.api.ProviderHealthIndicator;
@@ -17,23 +23,49 @@ import java.util.Map;
 
 @AutoConfiguration
 @ConditionalOnProperty(prefix = "iot.providers.message-bus", name = "type", havingValue = "kafka")
-@ConditionalOnBean(KafkaTemplate.class)
+@EnableConfigurationProperties(KafkaProviderProperties.class)
 public class KafkaMessageBusAutoConfiguration {
+	@Bean
+	@ConditionalOnMissingBean(ProducerFactory.class)
+	ProducerFactory<String, String> iotKafkaProducerFactory(KafkaProviderProperties properties) {
+		Map<String, Object> config = new java.util.HashMap<>();
+		config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, properties.getBootstrapServers());
+		config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
+		config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
+		return new DefaultKafkaProducerFactory<>(config);
+	}
+
+	@Bean
+	@ConditionalOnMissingBean(ConsumerFactory.class)
+	ConsumerFactory<String, String> iotKafkaConsumerFactory(KafkaProviderProperties properties) {
+		Map<String, Object> config = new java.util.HashMap<>();
+		config.put(org.apache.kafka.clients.consumer.ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, properties.getBootstrapServers());
+		config.put(org.apache.kafka.clients.consumer.ConsumerConfig.GROUP_ID_CONFIG, properties.getConsumerGroup());
+		config.put(org.apache.kafka.clients.consumer.ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+		config.put(org.apache.kafka.clients.consumer.ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+		config.put(org.apache.kafka.clients.consumer.ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest");
+		config.put(org.apache.kafka.clients.consumer.ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+		return new DefaultKafkaConsumerFactory<>(config);
+	}
+
+	@Bean
+	@ConditionalOnMissingBean(KafkaTemplate.class)
+	KafkaTemplate<String, String> iotKafkaTemplate(ProducerFactory<String, String> producerFactory) {
+		return new KafkaTemplate<>(producerFactory);
+	}
 	@Bean
 	@ConditionalOnMissingBean(DeviceMessageBus.class)
 	DeviceMessageBus deviceMessageBus(KafkaTemplate<String, String> kafka, ConsumerFactory<String, String> consumerFactory, ObjectMapper mapper,
-			org.springframework.core.env.Environment env) {
+			KafkaProviderProperties properties) {
 		return new KafkaDeviceMessageBus(kafka, consumerFactory, mapper,
-				env.getProperty("iot.providers.message-bus.topic", "iot-device-messages"),
-				env.getProperty("iot.providers.message-bus.retries", Integer.class, 3),
-				env.getProperty("iot.providers.message-bus.retry-delay", java.time.Duration.class, java.time.Duration.ofSeconds(1)),
-				env.getProperty("iot.providers.message-bus.max-pending", Integer.class, 1000));
+				properties.getTopic(), properties.getRetries(), properties.getRetryDelay(), properties.getMaxPending());
 	}
 
 	@Bean
 	ProviderHealthIndicator kafkaMessageBusHealth(KafkaTemplate<String, String> kafka,
-			org.springframework.core.env.Environment environment) {
-		String topic = environment.getProperty("iot.providers.message-bus.topic", "iot-device-messages");
+			org.springframework.core.env.Environment environment,
+			KafkaProviderProperties properties) {
+		String topic = properties.getTopic();
 		return new ProbeProviderHealthIndicator("message-bus", "kafka", cacheTtl(environment),
 			timeout(environment), () -> {
 				var producer = kafka.getProducerFactory().createProducer();

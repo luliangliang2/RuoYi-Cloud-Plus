@@ -1,6 +1,6 @@
 {
   "id": "handshake-vendor-pipe-example",
-  "name": "Vendor Pipe Handshake Example",
+  "name": "厂商管道握手示例",
   "version": "1.0.0",
   "apiVersion": "1",
   "provider": "external-example",

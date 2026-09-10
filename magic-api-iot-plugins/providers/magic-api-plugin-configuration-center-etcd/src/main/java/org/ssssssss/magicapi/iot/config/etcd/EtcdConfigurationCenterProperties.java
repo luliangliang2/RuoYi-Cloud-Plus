@@ -9,7 +9,7 @@ import java.util.List;
 
 @ConfigurationProperties("iot.configuration-center.etcd")
 public class EtcdConfigurationCenterProperties {
-    private List<String> endpoints = new ArrayList<>(List.of("http://127.0.0.1:2379"));
+    private List<String> endpoints = new ArrayList<>(List.of("http://10.211.55.4:2379"));
     private String username;
     private String password;
     private String rootPrefix = "/iot/gateway/config/";

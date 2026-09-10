@@ -16,12 +16,15 @@ public class ScriptRuntimeConfiguration {
     ScriptRegistry scriptRegistry() { return new InMemoryScriptRegistry(); }
 
     @Bean
+    @ConditionalOnProperty(prefix = "iot.spi.script-engines.aviator", name = "enabled", havingValue = "true")
     ScriptEngineProvider aviatorScriptEngineProvider() { return new AviatorScriptEngineProvider(); }
 
     @Bean
+    @ConditionalOnProperty(prefix = "iot.spi.script-engines.graalvm", name = "enabled", havingValue = "true")
     ScriptEngineProvider graalVmScriptEngineProvider() { return new GraalVmScriptEngineProvider(); }
 
     @Bean
+    @ConditionalOnProperty(prefix = "iot.spi.script-engines.groovy", name = "enabled", havingValue = "true")
     ScriptEngineProvider groovyScriptEngineProvider() { return new GroovyScriptEngineProvider(); }
 
     @Bean
