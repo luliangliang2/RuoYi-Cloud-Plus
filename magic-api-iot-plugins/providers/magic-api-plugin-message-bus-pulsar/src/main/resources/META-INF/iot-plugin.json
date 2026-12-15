@@ -1,0 +1,15 @@
+{
+	"id": "message-bus-pulsar",
+	"name": "Pulsar 消息总线",
+	"version": "0.1.0-SNAPSHOT",
+	"apiVersion": "1.0",
+	"provider": "ryan",
+	"capabilities": [
+		"message-bus:pulsar"
+	],
+	"requires": [],
+	"optionalRequires": [],
+	"loadOrder": 330,
+	"configPrefix": "iot.providers.message-bus",
+	"failurePolicy": "REQUIRED"
+}

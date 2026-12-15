@@ -1,0 +1,13 @@
+{
+  "id": "script-engine-graalvm",
+  "name": "GraalVM JavaScript 脚本引擎",
+  "version": "0.1.0-SNAPSHOT",
+  "apiVersion": "1.0",
+  "provider": "ryan",
+  "capabilities": ["script:javascript", "script-engine:graalvm"],
+  "requires": [],
+  "optionalRequires": ["script-registry-etcd"],
+  "loadOrder": 361,
+  "configPrefix": "iot.script.engines.graalvm",
+  "failurePolicy": "OPTIONAL"
+}

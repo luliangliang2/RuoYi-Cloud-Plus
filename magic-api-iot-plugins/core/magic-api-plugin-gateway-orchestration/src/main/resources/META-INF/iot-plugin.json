@@ -1,0 +1,13 @@
+{
+  "id": "gateway-orchestration",
+  "name": "Gateway Visual Orchestration Core",
+  "version": "0.1.0-SNAPSHOT",
+  "apiVersion": "1.0",
+  "provider": "ryan",
+  "capabilities": ["gateway-orchestration", "orchestration-validation", "orchestration-versioning"],
+  "requires": [],
+  "optionalRequires": [],
+  "loadOrder": 340,
+  "configPrefix": "iot.orchestration",
+  "failurePolicy": "REQUIRED"
+}
