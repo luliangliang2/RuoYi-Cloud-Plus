@@ -40,12 +40,12 @@ iot:
       environment: ${SPRING_PROFILES_ACTIVE:dev}
   node-registry:
     nacos:
-      server-addr: ${NACOS_SERVER_ADDR:10.211.55.3:8848}
-      namespace: ${NACOS_NAMESPACE:public}
-      username: ${NACOS_USERNAME:nacos}
-      password: ${NACOS_PASSWORD:nacos}
+      server-addr: @nacos.server@
+      namespace: @nacos.namespace@
+      username: @nacos.username@
+      password: @nacos.password@
       service-name: ${IOT_NACOS_NODE_SERVICE:iot-gateway-nodes}
-      group: ${NACOS_DISCOVERY_GROUP:DEFAULT_GROUP}
+      group: @nacos.discovery.group@
       cluster-name: ${IOT_NACOS_CLUSTER_NAME:DEFAULT}
       stale-after: ${IOT_NODE_STALE_AFTER:20s}
     zookeeper:
@@ -65,12 +65,12 @@ iot:
       stale-after: ${IOT_NODE_STALE_AFTER:20s}
   configuration-center:
     nacos:
-      server-addr: ${NACOS_SERVER_ADDR:10.211.55.3:8848}
-      namespace: ${NACOS_NAMESPACE:public}
-      username: ${NACOS_USERNAME:nacos}
-      password: ${NACOS_PASSWORD:nacos}
+      server-addr: @nacos.server@
+      namespace: @nacos.namespace@
+      username: @nacos.username@
+      password: @nacos.password@
       data-id: ${IOT_NACOS_CONFIG_DATA_ID:iot-gateway-config.json}
-      group: ${IOT_NACOS_CONFIG_GROUP:DEFAULT_GROUP}
+      group: @nacos.config.group@
       timeout: ${IOT_CONFIGURATION_TIMEOUT:5s}
       max-cas-retries: ${IOT_CONFIGURATION_CAS_RETRIES:5}
     zookeeper:
@@ -230,17 +230,17 @@ spring:
     active: ${SPRING_PROFILES_ACTIVE:dev}
   cloud:
     nacos:
-      server-addr: ${NACOS_SERVER_ADDR:10.211.55.3:8848}
-      username: ${NACOS_USERNAME:nacos}
-      password: ${NACOS_PASSWORD:nacos}
+      server-addr: @nacos.server@
+      username: @nacos.username@
+      password: @nacos.password@
       discovery:
         enabled: ${NACOS_DISCOVERY_ENABLED:true}
-        group: ${NACOS_DISCOVERY_GROUP:DEFAULT_GROUP}
-        namespace: ${NACOS_NAMESPACE:public}
+        group: @nacos.discovery.group@
+        namespace: @nacos.namespace@
       config:
         enabled: ${NACOS_CONFIG_ENABLED:false}
-        group: ${NACOS_CONFIG_GROUP:DEFAULT_GROUP}
-        namespace: ${NACOS_NAMESPACE:public}
+        group: @nacos.config.group@
+        namespace: @nacos.namespace@
 
 rocketmq:
   name-server: ${IOT_ROCKETMQ_NAME_SERVER:10.211.55.4:9876}
